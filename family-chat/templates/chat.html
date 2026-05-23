@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Chat App</title>
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+
+<style>
+
+/* ===== RESET ===== */
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial;
+}
+
+body{
+    background:#0b1220;
+    color:white;
+}
+
+/* ===== MAIN LAYOUT ===== */
+.wrapper{
+    display:flex;
+    height:100vh;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar{
+    width:280px;
+    background:#111827;
+    padding:10px;
+    overflow-y:auto;
+}
+
+.sidebar h3{
+    margin-bottom:10px;
+    color:#38bdf8;
+}
+
+.user{
+    padding:10px;
+    margin:5px 0;
+    background:#1f2937;
+    border-radius:8px;
+    cursor:pointer;
+    transition:.2s;
+}
+
+.user:hover{
+    background:#334155;
+}
+
+/* ===== CHAT AREA ===== */
+.chat{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+}
+
+.header{
+    padding:15px;
+    background:#1e293b;
+    font-weight:bold;
+}
+
+/* messages */
+.messages{
+    flex:1;
+    padding:15px;
+    overflow-y:auto;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+}
+
+.msg{
+    padding:10px 14px;
+    border-radius:12px;
+    max-width:70%;
+    word-wrap:break-word;
+}
+
+.me{
+    background:#2563eb;
+    align-self:flex-end;
+}
+
+.other{
+    background:#374151;
+    align-self:flex-start;
+}
+
+/* input */
+.input{
+    display:flex;
+    gap:8px;
+    padding:10px;
+    background:#1e293b;
+}
+
+input{
+    flex:1;
+    padding:10px;
+    border:none;
+    border-radius:8px;
+    outline:none;
+}
+
+button{
+    padding:10px 14px;
+    border:none;
+    border-radius:8px;
+    background:#38bdf8;
+    cursor:pointer;
+}
+
+/* typing */
+#typing{
+    font-size:12px;
+    color:#38bdf8;
+    padding:5px 10px;
+}
+
+/* ===== RESPONSIVE ===== */
+
+/* tablet */
+@media (max-width: 900px){
+    .sidebar{width:220px;}
+    .msg{max-width:85%;}
+}
+
+/* mobile */
+@media (max-width: 700px){
+    .wrapper{
+        flex-direction:column;
+    }
+
+    .sidebar{
+        width:100%;
+        height:25%;
+        display:flex;
+        overflow-x:auto;
+        gap:10px;
+    }
+
+    .user{
+        min-width:120px;
+        text-align:center;
+    }
+
+    .chat{
+        height:75%;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="wrapper">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+<h3>🟢 Online</h3>
+<div id="users"></div>
+</div>
+
+<!-- CHAT -->
+<div class="chat">
+
+<div class="header">
+Welcome {{user}}
+</div>
+
+<div id="messages" class="messages"></div>
+<div id="typing"></div>
+
+<div class="input">
+<input id="to" placeholder="user">
+<input id="msg" placeholder="message" oninput="typing()">
+<button onclick="send()">Send</button>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+const socket = io();
+const user = "{{user}}";
+
+socket.emit("join",{user});
+
+const messages = document.getElementById("messages");
+const usersBox = document.getElementById("users");
+const typingBox = document.getElementById("typing");
+
+function send(){
+    socket.emit("private",{
+        from:user,
+        to:to.value,
+        msg:msg.value,
+        type:"text"
+    });
+
+    msg.value="";
+}
+
+socket.on("private",(d)=>{
+    const div=document.createElement("div");
+    div.className="msg "+(d.from===user?"me":"other");
+    div.innerText=`${d.from}: ${d.msg}`;
+
+    messages.appendChild(div);
+    messages.scrollTop=messages.scrollHeight;
+});
+
+socket.on("online",(users)=>{
+    usersBox.innerHTML="";
+
+    users.forEach(u=>{
+        if(u!==user){
+            const div=document.createElement("div");
+            div.className="user";
+            div.innerText="🟢 "+u;
+            div.onclick=()=>to.value=u;
+            usersBox.appendChild(div);
+        }
+    });
+});
+
+function typing(){
+    socket.emit("typing",{from:user,to:to.value});
+}
+
+</script>
+
+</body>
+</html>
